@@ -295,8 +295,15 @@ public final class CaeaCore extends JavaPlugin {
                 if(args.length==2&&args[0].equals("등록")&&valid(args[1])) {
                     int amount=(int)Math.min(64,num(args[1])); if(p.getInventory().getItemInMainHand().getType().isAir()) { msg(p,"손에 판매할 아이템을 들어주세요."); return true; }
                     String mat=p.getInventory().getItemInMainHand().getType().name();
-                    if(!p.getInventory().getItemInMainHand().getAmountIsolated()) {} 
-                    msg(p,"상품 등록은 아이템 복제 방지 검증 후 다음 업데이트에서 활성화됩니다. 현재 상품 목록/구매는 관리자 등록 상품만 지원합니다."); return true;
+                    ItemStack hand=p.getInventory().getItemInMainHand();
+                    if(hand.getType().isAir()) { msg(p,"판매할 아이템을 손에 들어주세요."); return true; }
+                    long price=num(args[1]); if(price>1_000_000_000L) { msg(p,"상품 가격 상한은 10억 원입니다."); return true; }
+                    String mat=hand.getType().name(); int qty=hand.getAmount();
+                    try(PreparedStatement ps=db.prepareStatement("INSERT INTO shop_items(seller,material,amount,price) VALUES(?,?,?,?)")) {
+                        ps.setString(1,p.getUniqueId().toString()); ps.setString(2,mat); ps.setInt(3,qty); ps.setLong(4,price); ps.executeUpdate();
+                    }
+                    p.getInventory().setItemInMainHand(null);
+                    msg(p,mat+" x"+qty+" 상품 등록 완료. 판매 대금 "+fmt(price)+"원"); return true;
                 }
                 if(args.length==2&&args[0].equals("구매")&&valid(args[1])) {
                     int id=(int)num(args[1]); String material; int qty; long price; UUID seller;
