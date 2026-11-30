@@ -1,0 +1,10 @@
+server/*.jar
+server/world/
+server/world_nether/
+server/world_the_end/
+server/logs/
+server/plugins/**/data/
+server/crash-reports/
+server/*.log
+server/eula.txt
+.DS_Store
