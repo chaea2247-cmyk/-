@@ -1,0 +1,29 @@
+name: CaeaCore
+version: 0.1.0
+main: kr.chaearealworld.core.CaeaCore
+api-version: '1.21'
+author: CaeaRealWorld
+description: Realistic Korean city economy core
+commands:
+  돈:
+    description: 내 보유 자산 확인
+    usage: /돈
+  송금:
+    description: 다른 플레이어에게 송금
+    usage: /송금 <플레이어> <금액>
+  입금:
+    description: 은행에 입금
+    usage: /입금 <금액>
+  출금:
+    description: 은행에서 출금
+    usage: /출금 <금액>
+  회사:
+    description: 회사 설립 및 정보
+    usage: /회사 <설립|정보|급여>
+  세금:
+    description: 세금 및 정부 재정 관리
+    usage: /세금
+permissions:
+  caeacore.admin:
+    description: CaeaCore 관리자 권한
+    default: op
