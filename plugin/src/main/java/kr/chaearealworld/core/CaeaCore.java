@@ -3,6 +3,8 @@ package kr.chaearealworld.core;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -301,11 +303,22 @@ public final class CaeaCore extends JavaPlugin {
                     try(PreparedStatement ps=db.prepareStatement("SELECT seller,material,amount,price FROM shop_items WHERE id=?")) {
                         ps.setInt(1,id); try(ResultSet rs=ps.executeQuery()) { if(!rs.next()) { msg(p,"상품을 찾을 수 없습니다."); return true; } seller=UUID.fromString(rs.getString(1)); material=rs.getString(2); qty=rs.getInt(3); price=rs.getLong(4); }
                     }
+                    if(seller.equals(p.getUniqueId())) { msg(p,"자신의 상품은 구매할 수 없습니다."); return true; }
                     if(!change(p.getUniqueId(),"cash",-price)) { msg(p,"현금이 부족합니다."); return true; }
-                    Player sellerOnline=Bukkit.getPlayer(seller);
-                    if(sellerOnline!=null) change(seller,"bank",price);
-                    try(PreparedStatement ps=db.prepareStatement("DELETE FROM shop_items WHERE id=?")) { ps.setInt(1,id); ps.executeUpdate(); }
-                    msg(p,"상품 결제 완료 ("+material+" x"+qty+"). 아이템 인도는 다음 상점 확장 모듈에서 처리합니다."); return true;
+                    try(PreparedStatement ps=db.prepareStatement("DELETE FROM shop_items WHERE id=?")) {
+                        ps.setInt(1,id);
+                        if(ps.executeUpdate()!=1) { change(p.getUniqueId(),"cash",price); msg(p,"상품이 이미 판매되었습니다."); return true; }
+                    }
+                    Material type=Material.matchMaterial(material);
+                    if(type==null) { change(p.getUniqueId(),"cash",price); msg(p,"상품 데이터 오류로 구매가 취소되었습니다."); return true; }
+                    ItemStack reward=new ItemStack(type,qty);
+                    java.util.Map<Integer,ItemStack> leftovers=p.getInventory().addItem(reward);
+                    for(ItemStack leftover:leftovers.values()) p.getWorld().dropItemNaturally(p.getLocation(),leftover);
+                    try(PreparedStatement ps=db.prepareStatement("UPDATE accounts SET bank=bank+? WHERE uuid=?")) {
+                        ps.setLong(1,price); ps.setString(2,seller.toString()); ps.executeUpdate();
+                    }
+                    log(p.getUniqueId(),"상점구매",-price,"상품 #"+id);
+                    msg(p,"구매 완료: "+material+" x"+qty+" | "+fmt(price)+"원"); return true;
                 }
                 msg(p,"/상점 목록 | 구매 <상품번호> | 등록은 다음 버전에서 활성화"); return true;
             }
